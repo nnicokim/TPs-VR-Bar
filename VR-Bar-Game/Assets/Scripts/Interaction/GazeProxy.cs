@@ -12,6 +12,7 @@ namespace BarInteraccion
 
         public bool CanInteract => target != null && target.CanInteract;
         public float DwellTime => target != null ? ((IGazeable)target).DwellTime : 0f;
+        public bool TapOnly => target != null && target.TapOnly;
 
         public void OnGazeEnter(GazePointer pointer) { if (target != null) target.OnGazeEnter(pointer); }
         public void OnGazeExit(GazePointer pointer) { if (target != null) target.OnGazeExit(pointer); }

@@ -9,10 +9,11 @@ using UnityEngine.UI;
 namespace BarInteraccion
 {
     /// <summary>
-    /// Dardos (va en el tablero). Patrón de selección "apuntar con la cabeza": se tira hacia donde se mira,
-    /// con un desvío aleatorio (la puntería humana). Se usan los dardos reales de la mesa: 3 por ronda,
+    /// Dardos (va en el tablero). Se apunta con la cabeza: una marca muestra el punto del tablero,
+    /// y el tiro sale solo al tocar la pantalla (no por mirar fijo), con un desvío aleatorio (la puntería humana).
+    /// Se usan los dardos reales de la mesa: 3 por ronda,
     /// alternando azules y rojos. El puntaje sigue el tablero reglamentario (sectores, doble, triple, bull)
-    /// y se anota en una pizarrita al lado. Después de 3 tiros, mirar el tablero de nuevo junta los dardos.
+    /// y se anota en una pizarrita al lado. Después de 3 tiros, tocar el tablero junta los dardos.
     /// Solo se puede tirar de cerca (desde el punto "Dardos").
     /// Como desde 2,4 m un dardo clavado casi no se ve, después de cada tiro aparece una vista de cerca:
     /// un diagrama del tablero (dibujado por código, como en las transmisiones) con los dardos de la ronda,
@@ -74,6 +75,9 @@ namespace BarInteraccion
         TextMeshProUGUI closeCaption;
         Coroutine closeRoutine;
         static Sprite ringSprite, dotSprite;
+        GameObject aimMark;
+
+        public override bool TapOnly => true;
 
         void Awake()
         {
@@ -82,12 +86,12 @@ namespace BarInteraccion
             restRot = new Quaternion[n];
             for (int i = 0; i < n; i++) { restPos[i] = darts[i].position; restRot[i] = darts[i].rotation; }
             boardNormal = boardNormal.sqrMagnitude > 0f ? boardNormal.normalized : Vector3.left;
-            label = "Tirar";
+            label = "Tocá para tirar";
             BuildPanel();
             UpdatePanel();
         }
 
-        /// <summary>La etiqueta ("Tirar") va arriba del borde del tablero y separada de la pared (si no, se corta contra ella).</summary>
+        /// <summary>La etiqueta va arriba del borde del tablero y separada de la pared (si no, se corta contra ella).</summary>
         protected override Vector3 LabelPosition =>
             boardCenter + boardNormal * 0.15f + Vector3.up * (scoringRadius * 225.5f / 170f + 0.16f);
 
@@ -103,6 +107,64 @@ namespace BarInteraccion
             if (!IsAvailable()) return;
             if (thrown < 3) StartCoroutine(Throw(pointer.HitPoint));
             else StartCoroutine(Collect());
+        }
+
+        protected override void LateUpdate()
+        {
+            base.LateUpdate();
+            UpdateAimMark();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            if (aimMark != null) aimMark.SetActive(false);
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (aimMark != null) Destroy(aimMark);
+        }
+
+        /// <summary>Marca el punto del tablero que se está mirando. El tiro sale al tocar, cerca de esa marca.</summary>
+        void UpdateAimMark()
+        {
+            var pointer = GazePointer.Instance;
+            if (thrown >= 3 || !IsGazed || !CanInteract || pointer == null)
+            {
+                if (aimMark != null) aimMark.SetActive(false);
+                return;
+            }
+            if (aimMark == null) BuildAimMark();
+            aimMark.SetActive(true);
+            Vector3 n = boardNormal;
+            Vector3 hit = pointer.HitPoint;
+            Vector3 point = hit - n * Vector3.Dot(hit - boardCenter, n);
+            aimMark.transform.SetPositionAndRotation(
+                point + n * 0.02f,
+                Quaternion.LookRotation(-n, Vector3.up));
+        }
+
+        void BuildAimMark()
+        {
+            aimMark = new GameObject("Mira dardos", typeof(RectTransform));
+            aimMark.AddComponent<NoGazeOutline>();
+            var canvas = aimMark.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rt = (RectTransform)aimMark.transform;
+            rt.sizeDelta = new Vector2(100f, 100f);
+            rt.localScale = Vector3.one * 0.00045f; // ~4,5 cm sobre el tablero
+
+            var ring = UiChild<Image>(rt, "Anillo", Vector2.zero, new Vector2(100f, 100f));
+            ring.sprite = RingSprite(0.72f);
+            ring.raycastTarget = false;
+            ring.color = highlightColor;
+
+            var dot = UiChild<Image>(rt, "Centro", Vector2.zero, new Vector2(18f, 18f));
+            dot.sprite = RingSprite(0f);
+            dot.raycastTarget = false;
+            dot.color = highlightColor;
         }
 
         // ---------- Tiro ----------
@@ -164,7 +226,7 @@ namespace BarInteraccion
             {
                 BestRound = Mathf.Max(BestRound, roundScore);
                 UpdatePanel();
-                label = "Juntar los dardos";
+                label = "Tocá para juntar";
             }
             busy = false;
         }
@@ -180,7 +242,7 @@ namespace BarInteraccion
             marks.Clear();
             roundHits.Clear();
             round++;
-            label = "Tirar";
+            label = "Tocá para tirar";
             UpdatePanel();
             busy = false;
         }

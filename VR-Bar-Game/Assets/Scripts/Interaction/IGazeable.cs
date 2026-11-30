@@ -12,6 +12,9 @@ namespace BarInteraccion
         /// <summary>Segundos de mirada fija para elegirlo. 0 o menos: usa el valor del GazePointer.</summary>
         float DwellTime { get; }
 
+        /// <summary>Verdadero: solo se elige con un toque. La mirada apunta y no dispara sola.</summary>
+        bool TapOnly { get; }
+
         void OnGazeEnter(GazePointer pointer);
         void OnGazeExit(GazePointer pointer);
         void OnSelect(GazePointer pointer);

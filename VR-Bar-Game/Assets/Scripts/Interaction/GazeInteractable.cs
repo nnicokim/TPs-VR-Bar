@@ -41,6 +41,9 @@ namespace BarInteraccion
         public bool CanInteract => isActiveAndEnabled && IsAvailable();
         float IGazeable.DwellTime => dwellTime;
 
+        /// <summary>Verdadero: no se elige por mirar fijo. Lo usa lo que se apunta con la cabeza y se confirma con un toque.</summary>
+        public virtual bool TapOnly => false;
+
         protected float HighlightAmount { get; private set; }
 
         static readonly int ColorId = Shader.PropertyToID("_Color");

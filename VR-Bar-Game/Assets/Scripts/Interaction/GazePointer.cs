@@ -90,7 +90,7 @@ namespace BarInteraccion
                 float needed = current.DwellTime > 0f ? current.DwellTime : defaultDwellTime;
                 bool tapped = GazeInput.SelectPressedThisFrame();
                 bool dwelled = false;
-                if (useDwell && !consumed)
+                if (useDwell && !current.TapOnly && !consumed)
                 {
                     dwell += Time.deltaTime;
                     progress = Mathf.Clamp01(dwell / needed);
