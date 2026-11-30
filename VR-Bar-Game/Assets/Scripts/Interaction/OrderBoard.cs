@@ -47,8 +47,9 @@ namespace BarInteraccion
             var sb = new StringBuilder();
             foreach (var l in lines)
             {
-                if (l.done) sb.Append($"<color=#{ColorUtility.ToHtmlStringRGB(chalkDone)}><s>{l.customer} — {l.drink}</s></color>\n");
-                else sb.Append($"{l.customer} — <b>{l.drink}</b>\n");
+                // Solo el trago: el barman no sabe para quién es cada uno.
+                if (l.done) sb.Append($"<color=#{ColorUtility.ToHtmlStringRGB(chalkDone)}><s>{l.drink}</s></color>\n");
+                else sb.Append($"<b>{l.drink}</b>\n");
             }
             list.text = sb.ToString();
         }

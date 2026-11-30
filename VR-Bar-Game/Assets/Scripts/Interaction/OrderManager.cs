@@ -258,7 +258,7 @@ namespace BarInteraccion
                 order.done = true;
                 ServedOk++;
                 RefreshBoard();
-                board?.ShowNote($"¡Gracias! ({order.customer})", false, 2f);
+                board?.ShowNote($"¡Gracias! ({order.drink})", false, 2f);
                 StartCoroutine(RemoveLater(order, 2.5f));
                 if (hintsEnabled) ClearHints();
             }

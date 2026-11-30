@@ -42418,6 +42418,101 @@ MonoBehaviour:
   - {fileID: 983532701}
   - {fileID: 1197204390}
   buzz: {fileID: 1568188364}
+--- !u!1 &1977705424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1977705426}
+  - component: {fileID: 1977705425}
+  m_Layer: 0
+  m_Name: Clientes (Low Poly People)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1977705425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1977705424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 837742e16645b404fac58a42357b7e3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BarPersonas.BarPatrons
+  prefabs:
+  - {fileID: 4261274894414163732, guid: c32328195c5a89b4a8bdec106ac3ae1f, type: 3}
+  - {fileID: 7372870821527339483, guid: 2219f820f0d7ff84d9f4aad0714ff963, type: 3}
+  - {fileID: 5946441621681378712, guid: 61a8c58fd09df3b41a236e7fe1c00483, type: 3}
+  - {fileID: 9222846624990261802, guid: 093b7c21742a92243bb680b8011e30ff, type: 3}
+  - {fileID: 7180350086762348696, guid: 7fd755f83c014614681ddf22f49a3f95, type: 3}
+  - {fileID: 8017657000569442503, guid: 8c47d75fcf03d904494f14c9a7649c9e, type: 3}
+  - {fileID: 8352081862360289982, guid: d745cae9f2057f1428d1dba672ca591d, type: 3}
+  - {fileID: 1693379187309347486, guid: 8d44de2869ae6aa48bc9c54104d15f0d, type: 3}
+  - {fileID: 1673268315120165286, guid: 16cfef602e5965041be9a2cb432edcc1, type: 3}
+  - {fileID: 1815630940829031258, guid: 78b0b5cbf4b2b2249a151d99fa7b1887, type: 3}
+  - {fileID: 5387699075075572725, guid: 50688d700baa1a94bb35fb06bb781a46, type: 3}
+  - {fileID: 1999156560320675922, guid: d93df65f86ae27049b09794a65d3e92b, type: 3}
+  - {fileID: 5739571626649347931, guid: 96563f4b69ce21647bde77da4c01af61, type: 3}
+  - {fileID: 5206662769487364877, guid: 323d77b9da0ce624da8573bbdbed65e0, type: 3}
+  - {fileID: 7280748409829694254, guid: 09070e27a38f82b40ba06aedd7b2aec1, type: 3}
+  - {fileID: 2716808720616467344, guid: 2d98bcc5d80aa7e4490d49db05e2ebbb, type: 3}
+  - {fileID: 8650284804799762458, guid: ea5b276af82406f4a98f10b2c32c6433, type: 3}
+  regularPrefab: Persona_Male_Adult_03
+  maxPatrons: 12
+  walkSpeed: 1
+  companionChance: 0.35
+  rushGroupSize: 3
+  standaloneCount: 8
+  palettes: []
+  womanHeight: {x: 1.62, y: 1.76}
+  manHeight: {x: 1.72, y: 1.9}
+  doorInside: {x: 0, y: 0, z: -4.6}
+  keepClearOfTeleport: 0.9
+  orderSpots: 3
+  standingGroupCenters:
+  - {x: 4.8, y: 0, z: -3.55}
+  - {x: 2.85, y: 0, z: 4.15}
+  mugParts:
+  - mesh: {fileID: -7227129179611170996, guid: 56eabe9042a90a2429b106ce6993605f, type: 3}
+    materials:
+    - {fileID: -7803301919909788113, guid: 56eabe9042a90a2429b106ce6993605f, type: 3}
+    position: {x: 0.026525019, y: 0, z: -0.0000001494922}
+    rotation: {x: 0, y: 0.96605283, z: 0, w: 0.25834528}
+    scale: {x: 1.0000004, y: 1.0000002, z: 1.0000005}
+  glassParts:
+  - mesh: {fileID: -7227129179611170996, guid: 4f1b31097bb80c144836090bd8aba2eb, type: 3}
+    materials:
+    - {fileID: -2317110199934127957, guid: 4f1b31097bb80c144836090bd8aba2eb, type: 3}
+    position: {x: 0.036369935, y: 0, z: 0.00000033705945}
+    rotation: {x: 0, y: -0.00044056596, z: 0, w: 1}
+    scale: {x: 0.036104172, y: 0.075, z: 0.036104172}
+  mugReach: 0.056964874
+  mugHeight: 0.1571132
+  glassReach: 0.054289192
+  glassHeight: 0.1500001
+--- !u!4 &1977705426
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1977705424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1988509235
 GameObject:
   m_ObjectHideFlags: 0
@@ -46125,3 +46220,4 @@ SceneRoots:
   - {fileID: 1793084955}
   - {fileID: 1471309243}
   - {fileID: 1970319806}
+  - {fileID: 1977705426}
