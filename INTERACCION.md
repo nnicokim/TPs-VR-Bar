@@ -197,6 +197,10 @@ importado (*VR Bar → Armar Etapa 4*) se borró; está en el historial de git.
 ## Cómo probar
 
 - Ir al aro **Pool**. La bola blanca se contornea al mirar la mesa (*Jugar al pool*).
+- Una vez en el aro **Pool** aparecen seis aros más alrededor de la mesa (las dos cabeceras, las esquinas de este lado
+  y dos sobre el lado de enfrente). Sirven para rodear la mesa y apuntar desde donde convenga; al llegar, la vista
+  queda mirando el centro de la mesa. Solo se ven estando en la mesa, y se esconden mientras se apunta o se carga el
+  tiro. El marcador se mueve a la banda de enfrente de donde uno está.
 - Elegí la mesa mirando fijo o tocando. El taco aparece detrás de la blanca mientras apuntás y se guarda al golpear
   o al apartar la mirada. El anillo marca el punto al que apuntás
   sobre el paño, y la línea guía llega hasta el primer choque o tronera que encuentra en esa dirección.
@@ -230,6 +234,7 @@ importado (*VR Bar → Armar Etapa 4*) se borró; está en el historial de git.
 | Script | Qué hace |
 |---|---|
 | `PoolGame` | Proyecta la mirada sobre el plano del paño y usa el mismo punto para la guía y para confirmar por toque o mirada. Supervisa la física en pasos fijos, baja temporalmente el umbral de rebote durante el rodaje y lo restaura al terminar. Ilumina bolas y taco con armónicos esféricos configurables (`lampColor`, `lampIntensity`, `fillColor`). |
+| `PoolSidePoints` | Lo agrega solo `PoolGame`. Crea los aros alrededor de la mesa copiando el aspecto del punto **Pool** y los muestra solo cuando el participante está en la mesa y no está apuntando. |
 | `PoolBall`, `PoolPocket`, `PoolResetButton` | La bola se anima al caer y se puede reponer. La tronera evalúa el segmento recorrido por el centro de la bola entre pasos de física. El cartel repone el triángulo. |
 | `BarSound` (cambio) | `PlaySpecific(clip, posición, volumen)`: toca un clip puntual en un lugar. |
 

@@ -55,6 +55,8 @@ namespace BarInteraccion
             powerFill.anchorMax = new Vector2(percent * 0.01f, 1f);
         }
 
+        public void MoveTo(Vector3 position) => root.position = position;
+
         public void Face(Vector3 viewer, bool visible)
         {
             root.gameObject.SetActive(visible);

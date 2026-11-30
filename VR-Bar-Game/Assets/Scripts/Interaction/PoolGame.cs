@@ -88,6 +88,7 @@ namespace BarInteraccion
             if (string.IsNullOrEmpty(label)) label = "Jugar al pool";
             if (highlightRoot == null && cueBall != null) highlightRoot = cueBall.transform;
             idleDwell = dwellTime;
+            if (GetComponent<PoolSidePoints>() == null) gameObject.AddComponent<PoolSidePoints>();
         }
 
         void Start()
@@ -162,7 +163,20 @@ namespace BarInteraccion
             var pointer = GazePointer.Instance;
             if (pointer == null) return;
             Vector3 viewer = pointer.transform.position;
+            scoreboard.MoveTo(ScoreboardPosition(viewer));
             scoreboard.Face(viewer, IsNearTable(viewer));
+        }
+
+        /// <summary>El marcador va sobre la banda de enfrente de quien juega, así no tapa la mesa desde ningún lado.</summary>
+        Vector3 ScoreboardPosition(Vector3 viewer)
+        {
+            Vector3 center = transform.position;
+            Vector3 toTable = Flat(center - viewer);
+            bool acrossLength = Mathf.Abs(toTable.x) / Mathf.Max(0.01f, halfField.x) > Mathf.Abs(toTable.z) / Mathf.Max(0.01f, halfField.y);
+            Vector3 position = new Vector3(center.x, feltY + 0.43f, center.z);
+            if (acrossLength) position.x += Mathf.Sign(toTable.x) * (halfField.x - 0.03f);
+            else position.z += (toTable.z < 0f ? -1f : 1f) * (halfField.y - 0.03f);
+            return position;
         }
 
         protected override Vector3 LabelPosition => State == Phase.Aiming || State == Phase.Power
