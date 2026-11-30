@@ -67,6 +67,19 @@ namespace BarInteraccion
         public float musicRush = 1.25f;
         public float musicClosing = 0.4f;
 
+        public static OrderManager Instance { get; private set; }
+
+        /// <summary>Las bebidas solo se preparan y sirven parado en el aro de la barra.</summary>
+        public static bool PlayerAtBar
+        {
+            get
+            {
+                var teleporter = GazeTeleporter.Instance;
+                if (Instance == null || Instance.barPoint == null || teleporter == null) return true;
+                return !teleporter.Busy && teleporter.CurrentPoint == Instance.barPoint;
+            }
+        }
+
         public Act CurrentAct { get; private set; } = Act.Esperando;
         public int ServedOk { get; private set; }
         public int Mistakes { get; private set; }
@@ -85,6 +98,11 @@ namespace BarInteraccion
 
         IEnumerable<Order> Pending => orders.Where(o => !o.done);
 
+        void Awake()
+        {
+            Instance = this;
+        }
+
         void Start()
         {
             customerIndex = Random.Range(0, customers.Length);
@@ -102,6 +120,7 @@ namespace BarInteraccion
 
         void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (beerStation != null) { beerStation.DrinkServed -= OnDrinkServed; beerStation.DrinkStarted -= OnDrinkStarted; }
             if (shotStation != null) { shotStation.DrinkServed -= OnDrinkServed; shotStation.DrinkStarted -= OnDrinkStarted; }
             if (GazeTeleporter.Instance != null) GazeTeleporter.Instance.Teleported -= OnTeleported;

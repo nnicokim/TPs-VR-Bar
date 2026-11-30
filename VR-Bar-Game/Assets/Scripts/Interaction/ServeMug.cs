@@ -17,7 +17,7 @@ namespace BarInteraccion
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         MaterialPropertyBlock block;
 
-        protected override bool IsAvailable() => station != null && station.IsReadyToServe;
+        protected override bool IsAvailable() => station != null && station.IsReadyToServe && OrderManager.PlayerAtBar;
 
         public override void OnSelect(GazePointer pointer)
         {

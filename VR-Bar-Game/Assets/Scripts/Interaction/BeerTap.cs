@@ -37,7 +37,7 @@ namespace BarInteraccion
             restRotation = lever.localRotation;
         }
 
-        protected override bool IsAvailable() => station != null && station.CanPour;
+        protected override bool IsAvailable() => station != null && station.CanPour && OrderManager.PlayerAtBar;
 
         public override void OnSelect(GazePointer pointer)
         {

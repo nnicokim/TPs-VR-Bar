@@ -102,7 +102,7 @@ namespace BarInteraccion
             if (tr != null) tr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        protected override bool IsAvailable() => station != null && station.CanPour;
+        protected override bool IsAvailable() => station != null && station.CanPour && OrderManager.PlayerAtBar;
 
         public override void OnSelect(GazePointer pointer)
         {
