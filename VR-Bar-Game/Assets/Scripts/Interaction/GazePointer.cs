@@ -105,7 +105,6 @@ namespace BarInteraccion
         void Select(bool byDwell)
         {
             var target = current;
-            SessionLog.Selection(target is Component comp ? comp.name : "?", byDwell);
             consumed = true; // no se vuelve a elegir por dwell hasta mirar otra cosa
             lastSelected = target;
             dwell = 0f;

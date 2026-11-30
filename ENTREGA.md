@@ -38,18 +38,18 @@ parte del trabajo), y con subtítulos cortos en vez de mucha voz.
 
    | Eje | Qué contar | Evidencia de la prueba |
    |---|---|---|
-   | **Significado para el participante** | Rol (barman), historia en actos (apertura → hora pico → habitué → cierre), decisiones que quedan en el resumen, el final lo hace él. | ¿Cómo contaron su noche? ¿Qué eligieron con el habitué? `llego_al_final`. |
-   | **Patrones de diseño** | Mirada + dwell con anillo, teletransporte a puntos fijos con fundido, etiquetas de tamaño angular fijo, pizarra como interfaz diegética (pedidos, lista de tareas, opciones), apuntar con la cabeza (dardos, pool), reinicio diegético. | `sel_mirada` vs `sel_toque`, `primer_teletransporte_s`. |
-   | **Ofrecimientos** | Contorno al mirar, lo pendiente late, pistas solo al principio, sonido espacial que guía, carteles de las botellas, llaves con la tecla arriba, la línea del pool; el arcade como ofrecimiento escondido (solo el retículo lo delata). | `primera_seleccion_s`, `errores`, quién descubrió el arcade, dudas anotadas. |
-   | **Flow** | Desafío que crece con la habilidad (apertura guiada → hora pico → descompresión), sin tiempo límite ni castigo, feedback inmediato, extras opcionales con puntaje (dardos, pool). | `seg_por_pedido` de la apertura vs la hora pico, respuestas 1, 5 del cuestionario. |
+   | **Significado para el participante** | Rol (barman), historia en actos (apertura → hora pico → habitué → cierre), decisiones que quedan en el resumen, el final lo hace él. | ¿Cómo contaron su noche? ¿Qué eligieron con el habitué? ¿Llegaron al final? |
+   | **Patrones de diseño** | Mirada + dwell con anillo, teletransporte a puntos fijos con fundido, etiquetas de tamaño angular fijo, pizarra como interfaz diegética (pedidos, lista de tareas, opciones), apuntar con la cabeza (dardos, pool), reinicio diegético. | Si eligen mirando o tocando; cuánto tardan en el primer teletransporte. |
+   | **Ofrecimientos** | Contorno al mirar, lo pendiente late, pistas solo al principio, sonido espacial que guía, carteles de las botellas, llaves con la tecla arriba, la línea del pool; el arcade como ofrecimiento escondido (solo el retículo lo delata). | Tiempo hasta la primera elección, errores, quién descubrió el arcade, dudas anotadas. |
+   | **Flow** | Desafío que crece con la habilidad (apertura guiada → hora pico → descompresión), sin tiempo límite ni castigo, feedback inmediato, extras opcionales con puntaje (dardos, pool). | Segundos por pedido en la apertura vs la hora pico, respuestas 1 y 5 del cuestionario. |
 
 4. **Animación.** Lista breve por tipo: procedurales (balanceo de la pizarra, puertas con rebote, botella en vuelo,
    taco), físicas (pool), de estado (neón, cortinas, oscuridad, tubo del arcade), de feedback (anillo de impacto,
    retículo). Por qué se hizo por código (curvas de `Ease`) y no con Animator: todo reacciona a lo que hace el participante.
 5. **Sonido.** Resumen de `SONIDO.md`: Steam Audio, sonidos que salen de donde pasa la acción, mezcla por acto. Créditos
    en `CREDITOS_AUDIO.md` (no se usó ningún sonido generado).
-6. **Prueba con personas.** Cuántas, cómo (protocolo de `PRUEBA_CARDBOARD.md`), tabla de métricas (salida de
-   `analizar_sesiones.py`), promedios del cuestionario, 3–5 hallazgos y **qué se cambió por cada uno** (o qué se
+6. **Prueba con personas.** Cuántas, cómo (protocolo de `PRUEBA_CARDBOARD.md`), tabla de métricas (de la planilla
+   y los videos), promedios del cuestionario, 3–5 hallazgos y **qué se cambió por cada uno** (o qué se
    cambiaría).
 7. **Limitaciones y trabajo futuro.** Luces horneadas (la oscuridad es un velo), clientes que se oyen pero no se ven,
    3 grados de libertad (no se puede inclinar sobre la barra), lo que haya salido de la prueba.
@@ -61,7 +61,6 @@ parte del trabajo), y con subtítulos cortos en vez de mucha voz.
 
 - [ ] Escena guardada con las 4 etapas; sin menús temporales (`Assets/Scripts/Editor` borrada).
 - [ ] Build para el celular probada (APK o el proyecto de Xcode).
-- [ ] CSV de las sesiones de prueba y la salida de `analizar_sesiones.py`.
 - [ ] Planillas de observación y cuestionarios.
 - [ ] Video.
 - [ ] Informe.

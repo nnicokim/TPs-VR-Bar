@@ -6,9 +6,9 @@ interacción para Cardboard (mirada + un toque) y la primera acción completa: *
 
 ## Estado
 
-Las etapas 1, 2 y 3 están armadas y guardadas en `SampleScene`: alcanza con abrir la escena y dar Play.
+Las cuatro etapas están armadas y guardadas en `SampleScene`: alcanza con abrir la escena y dar Play.
 Cada etapa se armó con un menú temporal de Editor (*VR Bar → Armar Etapa N*) que se corrió una vez y se borró;
-quedan en el historial de git por si hiciera falta rearmar algo. La etapa 4 (pool) se arma igual: ver al final.
+quedan en el historial de git por si hiciera falta rearmar algo.
 
 Para probar en el celular ver `PRUEBA_CARDBOARD.md`; para el video y el informe, `ENTREGA.md`.
 
@@ -187,12 +187,12 @@ Durante toda la noche: la puerta de la cocina se abre cuando suena; al abrirse l
 
 ---
 
-# Etapa 4: pool con física, registro de sesión y prueba en Cardboard
+# Etapa 4: pool con física y prueba en Cardboard
 
 ## Dónde abrirla
 
-El pool ya está armado en `SampleScene`. Abrí la escena y dale Play. El menú **VR Bar → Armar Etapa 4 (pool)**
-reconstruye la mesa a partir del modelo importado si necesitás regenerarla.
+El pool ya está armado en `SampleScene`. Abrí la escena y dale Play. El menú temporal que lo armó a partir del modelo
+importado (*VR Bar → Armar Etapa 4*) se borró; está en el historial de git.
 
 ## Cómo probar
 
@@ -231,18 +231,7 @@ reconstruye la mesa a partir del modelo importado si necesitás regenerarla.
 |---|---|
 | `PoolGame` | Proyecta la mirada sobre el plano del paño y usa el mismo punto para la guía y para confirmar por toque o mirada. Supervisa la física en pasos fijos, baja temporalmente el umbral de rebote durante el rodaje y lo restaura al terminar. Ilumina bolas y taco con armónicos esféricos configurables (`lampColor`, `lampIntensity`, `fillColor`). |
 | `PoolBall`, `PoolPocket`, `PoolResetButton` | La bola se anima al caer y se puede reponer. La tronera evalúa el segmento recorrido por el centro de la bola entre pasos de física. El cartel repone el triángulo. |
-| `SessionLog` | Registro de la sesión en CSV para la prueba con personas (ver abajo). |
 | `BarSound` (cambio) | `PlaySpecific(clip, posición, volumen)`: toca un clip puntual en un lugar. |
-| Varios (cambios) | `GazePointer`, `GazeTeleporter`, `OrderManager`, `ClosingTask`, `DartGame`, `ArcadeSecret` y `EndCard` anotan eventos en el registro. |
-
-## Registro de sesión (para la prueba)
-
-Cada sesión escribe `sesion_AAAAMMDD_HHMMSS.csv` en `Application.persistentDataPath/sesiones`
-(en el Editor de Windows: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\VR-Bar-Game\sesiones`; en Android:
-`/sdcard/Android/data/<id de la app>/files/sesiones`). Columnas: `tiempo_s;categoria;evento;detalle`.
-Anota: cada elección (por mirada o por toque), teletransportes, pedidos (llegada, servido con los segundos que tardó,
-errores), actos, el habitué, tareas del cierre, dardos, golpes al arcade, tiros y embocadas del pool, y el final.
-Con eso salen las métricas de `PRUEBA_CARDBOARD.md` sin cronometrar a mano.
 
 ## Qué cubre de la consigna (etapa 4)
 

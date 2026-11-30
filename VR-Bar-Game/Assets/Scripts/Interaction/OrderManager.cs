@@ -106,7 +106,6 @@ namespace BarInteraccion
         void Start()
         {
             customerIndex = Random.Range(0, customers.Length);
-            SessionLog.Event("sesion", "escena cargada");
             if (beerStation != null) { beerStation.DrinkServed += OnDrinkServed; beerStation.DrinkStarted += OnDrinkStarted; }
             if (shotStation != null) { shotStation.DrinkServed += OnDrinkServed; shotStation.DrinkStarted += OnDrinkStarted; }
             if (GazeTeleporter.Instance != null) GazeTeleporter.Instance.Teleported += OnTeleported;
@@ -197,7 +196,6 @@ namespace BarInteraccion
             board?.Swing(0.8f);
             board?.ShowChoice("Servirle", "Cerramos", c => choice = c);
             yield return new WaitUntil(() => choice >= 0);
-            SessionLog.Event("habitue", choice == 0 ? "servirle" : "cerramos");
 
             if (choice == 0)
             {
@@ -239,7 +237,6 @@ namespace BarInteraccion
             yield return new WaitForSeconds(2.2f);                // el tiempo de llegar a la barra
             var order = new Order { customer = customers[customerIndex++ % customers.Length], drink = drink, arrivedAt = Time.time };
             orders.Add(order);
-            SessionLog.Event("pedido", "llega", $"{order.customer}: {drink}");
             RefreshBoard();
             board?.Swing();
             if (hintsEnabled) ShowHint(drink);
@@ -260,7 +257,6 @@ namespace BarInteraccion
             {
                 order.done = true;
                 ServedOk++;
-                SessionLog.Event("pedido", "servido", $"{order.customer}: {drink} en {Time.time - order.arrivedAt:0.0} s");
                 RefreshBoard();
                 board?.ShowNote($"¡Gracias! ({order.customer})", false, 2f);
                 StartCoroutine(RemoveLater(order, 2.5f));
@@ -269,7 +265,6 @@ namespace BarInteraccion
             else
             {
                 Mistakes++;
-                SessionLog.Event("pedido", "error", $"sirvió {drink}");
                 RefreshBoard();
                 string pending = string.Join(", ", Pending.Select(o => o.drink));
                 board?.ShowNote(pending.Length > 0 ? $"Nadie pidió {drink}. Falta: {pending}" : $"Nadie pidió {drink}", true, 3.5f);
@@ -287,7 +282,6 @@ namespace BarInteraccion
         void SetAct(Act act)
         {
             CurrentAct = act;
-            SessionLog.Event("acto", act.ToString());
             switch (act)
             {
                 case Act.Apertura:

@@ -115,31 +115,19 @@ Preguntas abiertas: *¿Qué fue lo más raro? ¿En qué momento te perdiste? ¿Q
 
 ---
 
-## 3. Métricas del registro de sesión
+## 3. Qué medir
 
-Cada partida guarda un CSV (`tiempo_s;categoria;evento;detalle`) en:
+Se mide con la planilla de observación y la grabación de cada sesión (los tiempos se sacan después del video):
 
-- **Android:** `Android/data/<package name>/files/sesiones/` (se copia por cable desde la PC o con
-  `adb pull /sdcard/Android/data/<package name>/files/sesiones`).
-- **Editor (Windows):** `%USERPROFILE%\AppData\LocalLow\DefaultCompany\VR-Bar-Game\sesiones`.
-
-Renombrar cada archivo con el número de participante y correr:
-
-```
-python analizar_sesiones.py carpeta_con_los_csv
-```
-
-Da por sesión y en promedio:
-
-| Métrica | Qué dice | Eje |
+| Qué | Qué dice | Eje |
 |---|---|---|
-| `primera_seleccion_s`, `primer_teletransporte_s` | Cuánto tarda en descubrir cómo se interactúa. | Ofrecimientos |
-| `seg_por_pedido`, `errores` | Si la tarea se aprende (debería bajar de la apertura a la hora pico) y si las botellas se distinguen. | Flow / ofrecimientos |
-| `sel_mirada` vs `sel_toque` | Qué forma de elegir prefieren; si casi todo es toque, el dwell es lento (o al revés). | Patrones |
-| `teletransportes` | Si explora o se queda en la barra. | Significado |
-| `tareas_cierre`, `llego_al_final`, `habitue` | Si termina la historia y qué decide. | Significado |
-| `dardos`, `pool_tiros`, `pool_embocadas`, `arcade_revivio` | Si los extras se descubren y enganchan. | Flow / ofrecimientos escondidos |
-| `duracion_min` | Duración real (para el confort). | Confort |
+| Segundos hasta la primera elección y hasta el primer teletransporte | Cuánto tarda en descubrir cómo se interactúa. | Ofrecimientos |
+| Segundos por pedido y errores (apertura vs hora pico) | Si la tarea se aprende y si las botellas se distinguen. | Flow / ofrecimientos |
+| Si elige mirando fijo o tocando | Qué forma de elegir prefiere; si casi todo es toque, el dwell es lento (o al revés). | Patrones |
+| Adónde va | Si explora o se queda en la barra. | Significado |
+| Si cierra el bar, llega al final y qué decide con el habitué | Si termina la historia. | Significado |
+| Si prueba dardos, pool y arcade sin que se lo digan | Si los extras se descubren y enganchan. | Flow / ofrecimientos escondidos |
+| Duración total dentro del visor | Para el confort. | Confort |
 
 ---
 

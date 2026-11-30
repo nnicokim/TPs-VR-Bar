@@ -185,7 +185,6 @@ namespace BarInteraccion
                 scoreboard.SetPower(-1);
                 ShowAim(direction, 0f);
                 label = "Mantené apretado para tirar";
-                SessionLog.Event("pool", "apuntar");
             }
         }
 
@@ -226,7 +225,6 @@ namespace BarInteraccion
         {
             State = Phase.Power;
             powerTime = 0f;
-            SessionLog.Event("pool", "fuerza");
         }
 
         void UpdatePower()
@@ -328,7 +326,6 @@ namespace BarInteraccion
             cueBall.Body.linearVelocity = direction * Mathf.Lerp(Mathf.Min(minSpeed, maxSpeed), maxSpeed, power);
             Shots++;
             PlayHit(cueBall.Body.position, Mathf.Lerp(0.3f, 0.8f, power));
-            SessionLog.Event("pool", "tiro", $"{PowerPercent(power)}%");
             SetCueVisible(false);
         }
 
@@ -404,12 +401,10 @@ namespace BarInteraccion
                 Vector3 center = pocket.transform.position;
                 ball.Pocket(Vector3.Lerp(from, to, entry), center, feltY);
                 PlayAvailable(pocketVoices, pocketClip, center, 0.9f);
-                if (ball.IsCue) SessionLog.Event("pool", "blanca embocada");
-                else
+                if (!ball.IsCue)
                 {
                     Pocketed++;
                     RefreshScoreboard();
-                    SessionLog.Event("pool", "embocada", ball.name);
                 }
                 return true;
             }
@@ -486,7 +481,6 @@ namespace BarInteraccion
                 if (ball != null) ball.Respawn(ball.StartPosition);
             RefreshScoreboard();
             firstBreakDone = false;
-            SessionLog.Event("pool", "rearmar");
         }
 
         public void OnBallCollision(Collision collision)
