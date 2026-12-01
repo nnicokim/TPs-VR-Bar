@@ -72,17 +72,17 @@ namespace BarPersonas
 
         readonly List<Seat> seats = new List<Seat>();
         readonly List<Patron> patrons = new List<Patron>();
-        readonly List<Patron> waiting = new List<Patron>();
         readonly Queue<GameObject> unused = new Queue<GameObject>();
         OrderManager om;
         BarSound entrance;
         Patron regularPatron;
-        float lastDoor = -99f, ignoreDoorUntil;
-        int servedSeen, pendingGroup, seedCounter = 1;
+        float lastDoor = -99f;
+        int pendingGroup, seedCounter = 1;
         bool closing, regularLeaving, ready;
         Vector3 serveSpot;
+        Bounds? counterFrontBounds;
 
-        static readonly string[] Beers = { "Rubia", "Roja", "Negra", "IPA" };
+        public Patron RegularPatron => regularPatron;
 
         IEnumerator Start()
         {
@@ -105,9 +105,6 @@ namespace BarPersonas
                 entrance = om.entranceSound;
                 if (entrance != null) entrance.Played += OnEntrance;
                 om.ActChanged += OnAct;
-                if (om.beerStation != null) om.beerStation.DrinkServed += OnServed;
-                if (om.shotStation != null) om.shotStation.DrinkServed += OnServed;
-                servedSeen = om.ServedOk;
                 SpawnRegular();
             }
             else
@@ -128,8 +125,6 @@ namespace BarPersonas
             if (om != null)
             {
                 om.ActChanged -= OnAct;
-                if (om.beerStation != null) om.beerStation.DrinkServed -= OnServed;
-                if (om.shotStation != null) om.shotStation.DrinkServed -= OnServed;
             }
         }
 
@@ -161,7 +156,8 @@ namespace BarPersonas
             AddBoxFrom(Nav, "Bar/Darts/WoodenTable_03_1k");
             AddBoxFrom(Nav, "Bar/Arcade");
             var counterFront = GameObject.Find("Bar/Counter/Front");
-            float counterX = counterFront != null ? counterFront.GetComponent<Renderer>().bounds.max.x + 0.06f : -4.8f;
+            counterFrontBounds = counterFront != null ? BoundsOf(counterFront) : null;
+            float counterX = counterFrontBounds.HasValue ? counterFrontBounds.Value.max.x + 0.06f : -4.8f;
             Nav.AddBox(new Vector2(-7f, -5f), new Vector2(counterX, 5f));
 
             var tables = new List<Vector3>();
@@ -337,19 +333,18 @@ namespace BarPersonas
         public void OnGone(Patron p)
         {
             patrons.Remove(p);
-            waiting.Remove(p);
         }
 
-        public Transform MakeProp(bool beer)
+        public Transform MakeProp(bool beer, Transform parent = null)
         {
             var parts = beer ? mugParts : glassParts;
-            if (parts == null || parts.Length == 0) parts = beer ? glassParts : mugParts;
-            if (parts == null || parts.Length == 0) return null;
+            if (parent == null && !HasPropMesh(parts)) parts = beer ? glassParts : mugParts;
+            if (!HasPropMesh(parts)) return null;
             var root = new GameObject(beer ? "Jarra (cliente)" : "Vaso (cliente)").transform;
-            root.SetParent(transform, false);
+            root.SetParent(parent != null ? parent : transform, false);
             foreach (var part in parts)
             {
-                if (part.mesh == null) continue;
+                if (part == null || part.mesh == null) continue;
                 var child = new GameObject("parte");
                 child.transform.SetParent(root, false);
                 child.transform.localPosition = part.position;
@@ -363,14 +358,18 @@ namespace BarPersonas
             return root;
         }
 
+        static bool HasPropMesh(PropPart[] parts) => parts != null && parts.Any(p => p != null && p.mesh != null);
+
         // ---------- La noche ----------
 
         void OnEntrance(BarSound s)
         {
             lastDoor = Time.time;
-            if (!ready || om == null || Time.time < ignoreDoorUntil || closing) return;
-            if (om.CurrentAct == OrderManager.Act.Apertura || om.CurrentAct == OrderManager.Act.HoraPico)
-                StartCoroutine(Arrival(om.CurrentAct));
+        }
+
+        public void ArriveFor(OrderManager.Order order, OrderManager.Act act)
+        {
+            if (ready && !closing) StartCoroutine(Arrival(order, act));
         }
 
         void OnAct(OrderManager.Act act)
@@ -379,13 +378,21 @@ namespace BarPersonas
             if (act == OrderManager.Act.Cierre) StartCoroutine(Closing());
         }
 
-        IEnumerator Arrival(OrderManager.Act act)
+        IEnumerator Arrival(OrderManager.Order order, OrderManager.Act act)
         {
             yield return new WaitForSeconds(0.45f); // que la puerta empiece a abrirse
             var orderSeat = FreeSeats(s => s.counter && s.standing).OrderBy(s => s.barRank).FirstOrDefault()
                             ?? FreeSeats(s => !s.counter).OrderBy(_ => Random.value).FirstOrDefault();
-            var orderer = Spawn(NextPrefab(), orderSeat, true);
-            if (orderer != null) { orderer.waitingDrink = true; waiting.Add(orderer); }
+            var orderer = orderSeat != null && patrons.Count < maxPatrons ? Spawn(NextPrefab(), orderSeat, true) : null;
+            if (orderer == null && orderSeat != null)
+            {
+                // Si el salón está lleno, alguien que ya tomó vuelve a la barra a pedir otra ronda.
+                orderer = patrons.FirstOrDefault(p => p != null && p.body.Ready && !p.regular &&
+                    !p.waitingDrink && !p.Leaving && p.seat != null && !p.seat.counter);
+                if (orderer != null) orderer.RequestMove(orderSeat);
+            }
+            order.patron = orderer;
+            if (orderer != null) orderer.waitingDrink = true;
 
             int companions = 0;
             if (act == OrderManager.Act.HoraPico)
@@ -426,22 +433,18 @@ namespace BarPersonas
             return s;
         }
 
-        void OnServed(string drink) => StartCoroutine(CheckServed(drink));
-
-        IEnumerator CheckServed(string drink)
+        public void ScheduleRegularDeparture()
         {
-            yield return null; // que el OrderManager registre el pedido primero
-            if (om == null || om.ServedOk <= servedSeen) yield break; // nadie lo pidió
-            servedSeen = om.ServedOk;
-            bool beer = Beers.Contains(drink);
-            if (om.CurrentAct == OrderManager.Act.Cierre && om.ServedRegular == true && regularPatron != null)
-            {
-                regularPatron.ReceiveDrink(beer);
-                StartCoroutine(RegularLeavesAfter(6f));
-                yield break;
-            }
-            var p = waiting.FirstOrDefault();
-            if (p != null) { waiting.Remove(p); p.ReceiveDrink(beer); }
+            if (!regularLeaving) StartCoroutine(RegularLeavesAfter(6f));
+        }
+
+        internal Vector3 PickupOnCounter(Seat seat, Vector3 fallback)
+        {
+            if (seat == null || !seat.counter || !counterFrontBounds.HasValue) return fallback;
+            Bounds front = counterFrontBounds.Value;
+            fallback.x = front.max.x - 0.08f;
+            fallback.z = Mathf.Clamp(seat.top.z, front.min.z + 0.1f, front.max.z - 0.1f);
+            return fallback;
         }
 
         IEnumerator Closing()
@@ -476,7 +479,6 @@ namespace BarPersonas
                 foreach (var p in patrons)
                     if (p != null && p.Leaving && (BarNav.XZ(p.body.anchor) - BarNav.XZ(doorInside)).sqrMagnitude < 1.6f * 1.6f)
                     {
-                        ignoreDoorUntil = Time.time + 0.2f;
                         entrance.PlayOnce();
                         lastDoor = Time.time;
                         break;

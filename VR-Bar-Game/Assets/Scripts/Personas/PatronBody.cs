@@ -21,6 +21,7 @@ namespace BarPersonas
         [HideInInspector] public float sit;            // 0 parado · 1 sentado
         [HideInInspector] public float walkSpeed;      // m/s (0 = quieto)
         [HideInInspector] public float hold;           // 0..1 brazo derecho sostiene la bebida
+        [HideInInspector] public float showDrink;      // 0..1 levanta el vaso para confirmar la entrega
         [HideInInspector] public float drink;          // 0..1 lleva la bebida a la boca
         [HideInInspector] public float talk;           // 0..1 gesticula
         [HideInInspector] public bool hasLook;
@@ -37,13 +38,14 @@ namespace BarPersonas
         float[] m;
         Vector3 bodyPos;
         Vector3 standOffset, sitOffset;
-        Transform rHand, rElbow, head;
+        Transform rHand, rElbow, rShoulder, head;
         Renderer[] renderers;
         float scale = 1f, k = 1f, seed, phase, walkW, nextPose;
         float lookYaw, lookPitch;
         bool ready;
 
         public bool Ready => ready;
+        internal bool CanHoldDrink => ready && rHand != null;
         public Vector3 HeadPosition => head != null ? head.position + Vector3.up * 0.1f * scale * k : transform.position + Vector3.up * 1.5f;
         public bool IsVisible
         {
@@ -108,6 +110,7 @@ namespace BarPersonas
             }
             rHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             rElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            rShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             head = animator.GetBoneTransform(HumanBodyBones.Head);
             var lFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
             var rFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
@@ -180,7 +183,8 @@ namespace BarPersonas
             walkW = Mathf.MoveTowards(walkW, walkSpeed > 0.05f ? 1f : 0f, dt * 4f);
             phase += dt * Mathf.PI * 2f * Mathf.Max(walkSpeed, walkW * 0.6f) / (1.4f * scale * k);
 
-            if (Time.time >= nextPose)
+            bool refreshPose = Time.time >= nextPose;
+            if (refreshPose)
             {
                 bool visible = IsVisible;
                 nextPose = Time.time + 1f / (visible ? visibleRate : hiddenRate);
@@ -189,6 +193,7 @@ namespace BarPersonas
                 Apply();
             }
             Place();
+            if (refreshPose && showDrink > 0f) RaiseDrinkHand();
             UpdateProp();
         }
 
@@ -296,16 +301,43 @@ namespace BarPersonas
         void UpdateProp()
         {
             if (prop == null || rHand == null) return;
+            GetDrinkPose(propReach, propHeight, out Vector3 position, out Quaternion rotation);
+            prop.SetPositionAndRotation(position, rotation);
+        }
+
+        void RaiseDrinkHand()
+        {
+            if (rShoulder == null || rElbow == null || rHand == null || head == null) return;
+            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 target = HeadPosition + facing * (new Vector3(0.31f, -0.15f, 0.24f) * (scale * k));
+            target = Vector3.Lerp(rHand.position, target, Ease(showDrink));
+
+            // Alcanza el punto con dos segmentos, manteniendo el codo hacia abajo y afuera.
+            Vector3 shoulder = rShoulder.position;
+            float upper = Vector3.Distance(shoulder, rElbow.position);
+            float lower = Vector3.Distance(rElbow.position, rHand.position);
+            Vector3 reach = target - shoulder;
+            if (upper < 0.005f || lower < 0.005f || reach.sqrMagnitude < 0.00001f) return;
+            Vector3 direction = reach.normalized;
+            float distance = Mathf.Clamp(reach.magnitude, Mathf.Abs(upper - lower) + 0.001f, upper + lower - 0.001f);
+            Vector3 bend = Vector3.ProjectOnPlane(facing * new Vector3(0.5f, -1f, 0f), direction).normalized;
+            float forward = (upper * upper - lower * lower + distance * distance) / (2f * distance);
+            float sideways = Mathf.Sqrt(Mathf.Max(0f, upper * upper - forward * forward));
+            Vector3 elbow = shoulder + direction * forward + bend * sideways;
+            rShoulder.rotation = Quaternion.FromToRotation(rElbow.position - shoulder, elbow - shoulder) * rShoulder.rotation;
+            Vector3 wrist = shoulder + direction * distance;
+            rElbow.rotation = Quaternion.FromToRotation(rHand.position - rElbow.position, wrist - rElbow.position) * rElbow.rotation;
+        }
+
+        internal void GetDrinkPose(float reach, float height, out Vector3 position, out Quaternion rotation)
+        {
             float dr = Ease(Mathf.Clamp01(drink));
-            bool held = hold > 0.5f || dr > 0.05f;
-            prop.gameObject.SetActive(held);
-            if (!held) return;
             var bodyRot = Quaternion.Euler(0f, yaw, 0f);
             Vector3 along = rElbow != null ? (rHand.position - rElbow.position).normalized : bodyRot * Vector3.forward;
             // La palma (un poco más allá de la muñeca) agarra el asa: la jarra queda del lado de adentro de la mano.
             Vector3 palm = rHand.position + along * 0.065f * scale * k;
-            Quaternion rot = Quaternion.AngleAxis(-65f * dr, bodyRot * Vector3.right) * bodyRot;
-            prop.SetPositionAndRotation(palm + rot * new Vector3(-propReach, -propHeight * 0.45f, 0f), rot);
+            rotation = Quaternion.AngleAxis(-65f * dr, bodyRot * Vector3.right) * bodyRot;
+            position = palm + rotation * new Vector3(-reach, -height * 0.45f, 0f);
         }
     }
 }

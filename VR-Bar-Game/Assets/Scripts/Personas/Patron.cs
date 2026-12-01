@@ -41,7 +41,8 @@ namespace BarPersonas
         Seat moveRequest;
         bool firstSip;
         bool leaveRequested;
-        bool pendingDrinkIsBeer, pendingDrink;
+        bool receivingDrink;
+        float showDrinkUntil;
         float talkTarget, holdTarget;
         Transform lookTransform;
         PatronBody lookBody;
@@ -84,28 +85,58 @@ namespace BarPersonas
 
         public void RequestLeave() => leaveRequested = true;
 
-        public void ReceiveDrink(bool beer)
+        public bool CanReceiveDrink => body.CanHoldDrink && !moving && moveRequest == null && !Leaving;
+
+        internal void PrepareToReceive(Vector3 pickup)
         {
+            receivingDrink = true;
+            talkTarget = 0f;
+            body.drink = 0f;
+            LookAt(pickup);
+        }
+
+        internal void TakeDrink(Transform drink, float reach, float height)
+        {
+            EquipDrink(drink, reach, height);
+            body.hold = 1f;
+            showDrinkUntil = servedAt + 2.8f;
             waitingDrink = false;
-            if (moving) { pendingDrink = true; pendingDrinkIsBeer = beer; return; }
-            GiveProp(beer);
+            receivingDrink = false;
+            LookAt(owner.PlayerHead);
+        }
+
+        internal void CancelPickup()
+        {
+            receivingDrink = false;
         }
 
         public void GiveProp(bool beer)
         {
+            if (!body.CanHoldDrink) return;
+            var drink = owner.MakeProp(beer);
+            if (drink != null)
+                EquipDrink(drink, beer ? owner.mugReach : owner.glassReach, beer ? owner.mugHeight : owner.glassHeight);
+        }
+
+        void EquipDrink(Transform drink, float reach, float height)
+        {
             if (body.prop != null) Destroy(body.prop.gameObject);
-            body.prop = owner.MakeProp(beer);
-            body.propReach = beer ? owner.mugReach : owner.glassReach;
-            body.propHeight = beer ? owner.mugHeight : owner.glassHeight;
-            hasDrink = body.prop != null;
+            drink.SetParent(transform, true);
+            body.prop = drink;
+            body.propReach = reach;
+            body.propHeight = height;
+            hasDrink = true;
+            firstSip = false;
             servedAt = Time.time;
         }
 
         void Update()
         {
             float dt = Time.deltaTime;
-            holdTarget = hasDrink ? 1f : 0f;
+            holdTarget = hasDrink || receivingDrink ? 1f : 0f;
             body.hold = Mathf.MoveTowards(body.hold, holdTarget, dt * 2f);
+            bool showDrink = receivingDrink || Time.time < showDrinkUntil;
+            body.showDrink = Mathf.MoveTowards(body.showDrink, showDrink ? 1f : 0f, dt * 4f);
             body.talk = Mathf.MoveTowards(body.talk, talkTarget, dt * 2.5f);
 
             if (lookActive)
@@ -144,11 +175,12 @@ namespace BarPersonas
         IEnumerator Wait(float seconds)
         {
             float end = Time.time + seconds;
-            while (Time.time < end && !leaveRequested && moveRequest == null) yield return null;
+            while (Time.time < end && !leaveRequested && moveRequest == null && !receivingDrink) yield return null;
         }
 
         IEnumerator IdleStep()
         {
+            if (receivingDrink || Time.time < showDrinkUntil) { yield return null; yield break; }
             float r = Random.value;
             var cam = owner.PlayerHead;
 
@@ -162,10 +194,17 @@ namespace BarPersonas
                 yield break;
             }
 
-            // Ya servido en la barra: un trago y se va a una mesa (la barra es solo para pedir).
-            if (!regular && hasDrink && seat != null && seat.counter)
+            // Al recibir una bebida, el primer sorbo es parte de la entrega.
+            if (hasDrink && !waitingDrink && !firstSip)
             {
-                if (!firstSip) { firstSip = true; yield return Drink(); yield break; }
+                firstSip = true;
+                yield return Drink();
+                yield break;
+            }
+
+            // Después del primer sorbo, los que pidieron en la barra pueden ir a una mesa.
+            if (!regular && !waitingDrink && hasDrink && seat != null && seat.counter)
+            {
                 var table = owner.TableSeatFor(this);
                 if (table != null) { RequestMove(table); yield break; }
             }
@@ -199,13 +238,25 @@ namespace BarPersonas
 
         IEnumerator Drink()
         {
+            Transform sipping = body.prop;
             LookAway();
             talkTarget = 0f;
             float up = Random.Range(0.55f, 0.8f);
-            for (float t = 0; t < 1f; t += Time.deltaTime / up) { body.drink = t; yield return null; }
+            for (float t = 0; t < 1f; t += Time.deltaTime / up)
+            {
+                if (receivingDrink || body.prop != sipping) yield break;
+                body.drink = t;
+                yield return null;
+            }
+            if (receivingDrink || body.prop != sipping) yield break;
             body.drink = 1f;
             yield return new WaitForSeconds(Random.Range(0.8f, 1.6f));
-            for (float t = 1; t > 0f; t -= Time.deltaTime / up) { body.drink = t; yield return null; }
+            for (float t = 1; t > 0f; t -= Time.deltaTime / up)
+            {
+                if (receivingDrink || body.prop != sipping) yield break;
+                body.drink = t;
+                yield return null;
+            }
             body.drink = 0f;
             yield return Wait(Random.Range(0.5f, 1.5f));
         }
@@ -240,7 +291,6 @@ namespace BarPersonas
             else yield return SitDown(target);
 
             moving = false;
-            if (pendingDrink) { pendingDrink = false; GiveProp(pendingDrinkIsBeer); }
         }
 
         void ReleaseSeat(Seat s)

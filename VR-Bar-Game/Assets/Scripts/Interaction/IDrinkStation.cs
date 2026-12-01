@@ -4,7 +4,7 @@ namespace BarInteraccion
 {
     /// <summary>
     /// Una estación donde se prepara una bebida y se entrega (canillas de cerveza, botellas del estante).
-    /// El sistema de pedidos escucha DrinkServed y no necesita saber cómo se preparó.
+    /// Cada estación mantiene su preparación y notifica cuando termina la entrega.
     /// </summary>
     public interface IDrinkStation
     {

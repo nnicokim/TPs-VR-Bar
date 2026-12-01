@@ -13,7 +13,7 @@ namespace BarInteraccion
     ///
     /// Sirviendo: la jarra entra deslizándose, la manija baja, sale el chorro, la jarra se llena
     /// (líquido + espuma), la manija vuelve con un rebote y la espuma se asienta.
-    /// Entregando: la jarra se desliza hacia los clientes, suena la caja y desaparece.
+    /// Entregando: la jarra se desliza por la barra y el cliente la toma.
     /// El evento BeerServed queda listo para el sistema de pedidos de la etapa 2.
     /// </summary>
     public class PourStation : MonoBehaviour, IDrinkStation
@@ -167,18 +167,43 @@ namespace BarInteraccion
         {
             State = Phase.Serving;
             serveMug.Attract = false;
+            var manager = OrderManager.Instance;
+            var order = manager != null ? manager.BeginServing(CurrentBeer) : null;
+            var recipient = order?.patron;
             if (cajaSound != null) cajaSound.PlayOnceAt(mugAnchor);
 
             Vector3 start = mugAnchor;
             Vector3 end = start + serveDir * serveDistance;
+            if (recipient != null) end = recipient.owner.PickupOnCounter(recipient.seat, end);
             yield return Ease.Run(0.8f, t => PlaceMug(Vector3.Lerp(start, end, Ease.InOutCubic(t))));
-            yield return new WaitForSeconds(0.35f);
-            yield return Ease.Run(0.25f, t => { mugGrow = 1f - Ease.InCubic(t) * 0.99f; PlaceMug(end); });
-            mug.SetActive(false);
+
+            if (recipient != null)
+            {
+                Vector3 center = mugLocalBounds.center;
+                Vector3 handle = mugMesh.TransformVector(new Vector3(center.x, 0f, center.z));
+                Quaternion upright = Quaternion.Euler(0f, -Mathf.Atan2(handle.z, handle.x) * Mathf.Rad2Deg, 0f);
+                float height = mugMesh.TransformVector(Vector3.up * mugLocalBounds.size.y).magnitude;
+                yield return serveMug.HandOff(recipient, end, upright, recipient.owner.mugReach, height, beer: true);
+            }
+            if (serveMug.HandedOff) mug = null;
+            else if (manager != null && manager.ReturnUndelivered(order))
+            {
+                yield return Ease.Run(0.4f, t => PlaceMug(Vector3.Lerp(end, start, Ease.InOutCubic(t))));
+                State = Phase.Full;
+                serveMug.Attract = true;
+                yield break;
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.35f);
+                yield return Ease.Run(0.25f, t => { mugGrow = 1f - Ease.InCubic(t) * 0.99f; PlaceMug(end); });
+                mug.SetActive(false);
+            }
             mugGrow = 1f;
 
             Served++;
             State = Phase.Idle;
+            if (manager != null) manager.CompleteServing(CurrentBeer, order);
             BeerServed?.Invoke(CurrentBeer);
             DrinkServed?.Invoke(CurrentBeer);
         }

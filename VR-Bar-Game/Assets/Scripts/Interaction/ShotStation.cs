@@ -96,6 +96,7 @@ namespace BarInteraccion
             State = Phase.Pouring;
             CurrentDrink = bottle.drinkName;
             DrinkStarted?.Invoke(CurrentDrink);
+            if (glass == null) BuildGlass();
             SetLiquidColor(bottle.liquidColor);
             liquidFrac = 0f; UpdateLevel();
 
@@ -157,14 +158,31 @@ namespace BarInteraccion
         {
             State = Phase.Serving;
             serveGlass.Attract = false;
+            var manager = OrderManager.Instance;
+            var order = manager != null ? manager.BeginServing(CurrentDrink) : null;
+            var recipient = order?.patron;
             if (cajaSound != null) cajaSound.PlayOnceAt(anchor);
             Vector3 start = anchor, end = start + serveDir * serveDistance;
+            if (recipient != null) end = recipient.owner.PickupOnCounter(recipient.seat, end);
             yield return Ease.Run(0.8f, t => PlaceGlass(Vector3.Lerp(start, end, Ease.InOutCubic(t))));
-            yield return new WaitForSeconds(0.35f);
-            yield return Ease.Run(0.25f, t => { grow = 1f - Ease.InCubic(t) * 0.99f; PlaceGlass(end); });
-            glass.gameObject.SetActive(false);
+            yield return serveGlass.HandOff(recipient, end, Quaternion.identity, GlassRadius, GlassHeight);
+            if (serveGlass.HandedOff) glass = null;
+            else if (manager != null && manager.ReturnUndelivered(order))
+            {
+                yield return Ease.Run(0.4f, t => PlaceGlass(Vector3.Lerp(end, start, Ease.InOutCubic(t))));
+                State = Phase.Full;
+                serveGlass.Attract = true;
+                yield break;
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.35f);
+                yield return Ease.Run(0.25f, t => { grow = 1f - Ease.InCubic(t) * 0.99f; PlaceGlass(end); });
+                glass.gameObject.SetActive(false);
+            }
             grow = 1f;
             State = Phase.Idle;
+            if (manager != null) manager.CompleteServing(CurrentDrink, order);
             DrinkServed?.Invoke(CurrentDrink);
         }
 

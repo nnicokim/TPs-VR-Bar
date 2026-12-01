@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BarAudio;
+using BarPersonas;
 using UnityEngine;
 
 namespace BarInteraccion
@@ -30,6 +31,8 @@ namespace BarInteraccion
             public string drink;
             public bool done;
             public float arrivedAt;
+            public Patron patron;
+            public bool serving;
         }
 
         [Header("Referencias")]
@@ -95,6 +98,7 @@ namespace BarInteraccion
         int customerIndex;
         bool hintsEnabled;
         bool regularPending;
+        BarPatrons patrons;
 
         IEnumerable<Order> Pending => orders.Where(o => !o.done);
 
@@ -106,8 +110,9 @@ namespace BarInteraccion
         void Start()
         {
             customerIndex = Random.Range(0, customers.Length);
-            if (beerStation != null) { beerStation.DrinkServed += OnDrinkServed; beerStation.DrinkStarted += OnDrinkStarted; }
-            if (shotStation != null) { shotStation.DrinkServed += OnDrinkServed; shotStation.DrinkStarted += OnDrinkStarted; }
+            patrons = FindFirstObjectByType<BarPatrons>();
+            if (beerStation != null) beerStation.DrinkStarted += OnDrinkStarted;
+            if (shotStation != null) shotStation.DrinkStarted += OnDrinkStarted;
             if (GazeTeleporter.Instance != null) GazeTeleporter.Instance.Teleported += OnTeleported;
             if (musicSound != null) musicSound.SetVolumeScale(musicOpening, 0f);
 
@@ -120,8 +125,8 @@ namespace BarInteraccion
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            if (beerStation != null) { beerStation.DrinkServed -= OnDrinkServed; beerStation.DrinkStarted -= OnDrinkStarted; }
-            if (shotStation != null) { shotStation.DrinkServed -= OnDrinkServed; shotStation.DrinkStarted -= OnDrinkStarted; }
+            if (beerStation != null) beerStation.DrinkStarted -= OnDrinkStarted;
+            if (shotStation != null) shotStation.DrinkStarted -= OnDrinkStarted;
             if (GazeTeleporter.Instance != null) GazeTeleporter.Instance.Teleported -= OnTeleported;
         }
 
@@ -200,7 +205,8 @@ namespace BarInteraccion
             if (choice == 0)
             {
                 ServedRegular = true;
-                var order = new Order { customer = regularName, drink = regularDrink, arrivedAt = Time.time };
+                var order = new Order { customer = regularName, drink = regularDrink, arrivedAt = Time.time,
+                    patron = patrons != null ? patrons.RegularPatron : null };
                 orders.Add(order);
                 regularPending = true;
                 RefreshBoard();
@@ -233,9 +239,11 @@ namespace BarInteraccion
 
         IEnumerator CustomerArrives(string drink)
         {
+            var order = new Order { customer = customers[customerIndex++ % customers.Length], drink = drink };
             if (entranceSound != null) entranceSound.PlayOnce(); // la puerta se abre con su sonido (DoorSwing)
+            if (patrons != null) patrons.ArriveFor(order, CurrentAct);
             yield return new WaitForSeconds(2.2f);                // el tiempo de llegar a la barra
-            var order = new Order { customer = customers[customerIndex++ % customers.Length], drink = drink, arrivedAt = Time.time };
+            order.arrivedAt = Time.time;
             orders.Add(order);
             RefreshBoard();
             board?.Swing();
@@ -248,15 +256,25 @@ namespace BarInteraccion
             if (hintsEnabled && Pending.Any(o => o.drink == drink)) ClearHints();
         }
 
-        void OnDrinkServed(string drink)
+        internal Order BeginServing(string drink)
+        {
+            if (CurrentAct == Act.Esperando || (CurrentAct == Act.Cierre && !regularPending)) return null;
+            var order = Pending.FirstOrDefault(o => o.drink == drink && !o.serving);
+            if (order != null) order.serving = true;
+            return order;
+        }
+
+        internal void CompleteServing(string drink, Order order)
         {
             if (CurrentAct == Act.Esperando) return;
             if (CurrentAct == Act.Cierre && !regularPending) return; // ya cerró la barra
-            var order = Pending.FirstOrDefault(o => o.drink == drink);
             if (order != null)
             {
+                order.serving = false;
                 order.done = true;
                 ServedOk++;
+                if (order.patron != null && order.patron.regular && patrons != null)
+                    patrons.ScheduleRegularDeparture();
                 RefreshBoard();
                 board?.ShowNote($"¡Gracias! ({order.drink})", false, 2f);
                 StartCoroutine(RemoveLater(order, 2.5f));
@@ -270,6 +288,14 @@ namespace BarInteraccion
                 board?.ShowNote(pending.Length > 0 ? $"Nadie pidió {drink}. Falta: {pending}" : $"Nadie pidió {drink}", true, 3.5f);
                 if (hintsEnabled && Pending.Any()) ShowHint(Pending.First().drink);
             }
+        }
+
+        internal bool ReturnUndelivered(Order order)
+        {
+            if (order == null || patrons == null || !patrons.isActiveAndEnabled) return false;
+            order.serving = false;
+            board?.ShowNote("El cliente todavía no puede recibir la bebida.", true, 2.5f);
+            return true;
         }
 
         IEnumerator RemoveLater(Order order, float seconds)
