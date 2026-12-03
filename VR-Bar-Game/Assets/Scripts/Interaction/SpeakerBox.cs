@@ -6,13 +6,14 @@ using UnityEngine.Rendering;
 namespace BarInteraccion
 {
     /// <summary>
-    /// El parlante del bar (de donde sale la música). La caja se arma sola: gabinete, cono y un LED verde
-    /// que dice "prendido". Apagarlo corta la música con un fundido y apaga el LED.
+    /// El parlante del bar, con modelo opcional y un LED que indica si está encendido.
+    /// Apagarlo corta la música con un fundido y apaga el LED.
     /// El objeto mira (eje Z azul) hacia el salón.
     /// </summary>
     public class SpeakerBox : ClosingTask
     {
         public BarSound music;
+        public Transform model;
         public Material cabinetMaterial;
         public Vector3 size = new Vector3(0.3f, 0.44f, 0.26f);
 
@@ -20,7 +21,8 @@ namespace BarInteraccion
 
         void Awake()
         {
-            Build();
+            if (model == null) Build();
+            BuildLed();
             if (string.IsNullOrEmpty(label)) label = "Apagar la música";
         }
 
@@ -44,6 +46,11 @@ namespace BarInteraccion
             woofer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var tweeter = Part(PrimitiveType.Cylinder, "Tweeter", new Vector3(0f, 0.14f, front), new Vector3(0.07f, 0.004f, 0.07f), new Color(0.2f, 0.2f, 0.21f), false);
             tweeter.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+
+        void BuildLed()
+        {
+            float front = size.z * 0.5f + 0.002f;
             var ledGo = Part(PrimitiveType.Sphere, "LED", new Vector3(size.x * 0.36f, -size.y * 0.42f, front), Vector3.one * 0.012f, new Color(0.2f, 1f, 0.35f), false);
             led = ledGo.GetComponent<Renderer>();
             SetLed(true);
