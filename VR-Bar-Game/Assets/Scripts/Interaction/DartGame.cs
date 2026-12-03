@@ -41,8 +41,24 @@ namespace BarInteraccion
 
         [Header("Juego")]
         public float maxThrowDistance = 4f;
-        [Tooltip("Desvío del tiro (desvío estándar, m).")]
+        [Tooltip("Desvío del tiro con la cabeza moviéndose (desvío estándar, m).")]
         public float spread = 0.035f;
+        [Tooltip("Desvío del tiro con la mirada bien quieta (m).")]
+        public float minSpread = 0.007f;
+        [Tooltip("Distancia del aro de teletransporte al tablero (m). 0 = no lo mueve.")]
+        public float standDistance = 2.0f;
+
+        [Header("Puntería con la mirada")]
+        [Tooltip("Segundos de mirada quieta para llegar a la máxima precisión.")]
+        public float steadyTime = 1.1f;
+        [Tooltip("Velocidad de la cabeza (grados/s) por debajo de la cual se considera quieta.")]
+        public float steadyAngularSpeed = 6f;
+        [Tooltip("Cuánto tiembla la mira con la cabeza moviéndose / quieta (m).")]
+        public float wobbleMax = 0.07f, wobbleMin = 0.006f;
+
+        [Header("Desafío")]
+        [Tooltip("Puntaje del habitué para superar en una ronda.")]
+        public int rivalScore = 60;
 
         [Header("Vista de cerca")]
         public bool showCloseUp = true;
@@ -58,6 +74,10 @@ namespace BarInteraccion
         public Material panelMaterial;
 
         public int BestRound { get; private set; }
+        public bool BeatRival { get; private set; }
+        string RivalName => OrderManager.Instance != null ? OrderManager.Instance.regularName : "Don Julio";
+
+        const string LabelThrow = "Mantené y soltá para tirar";
 
         static readonly int[] Numbers = { 20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5 };
 
@@ -76,6 +96,14 @@ namespace BarInteraccion
         Coroutine closeRoutine;
         static Sprite ringSprite, dotSprite;
         GameObject aimMark;
+        Image aimRing, aimDot;
+
+        // Puntería y gesto
+        float steady, chargeTime, noiseSeed;
+        bool charging, everThrown;
+        Vector3 lastGaze, gazePoint, aimCurrent;
+        DartHand hand;
+        int heldIndex = -1;
 
         public override bool TapOnly => true;
 
@@ -86,10 +114,75 @@ namespace BarInteraccion
             restRot = new Quaternion[n];
             for (int i = 0; i < n; i++) { restPos[i] = darts[i].position; restRot[i] = darts[i].rotation; }
             boardNormal = boardNormal.sqrMagnitude > 0f ? boardNormal.normalized : Vector3.left;
-            label = "Tocá para tirar";
+            label = LabelThrow;
+            noiseSeed = Random.value * 100f;
+            gazePoint = aimCurrent = boardCenter;
             BuildPanel();
             UpdatePanel();
         }
+
+        void Start()
+        {
+            if (standDistance > 0f) MoveStandPoint();
+        }
+
+        /// <summary>Acerca el aro de teletransporte más cercano al tablero: en Cardboard el tablero se veía chico.</summary>
+        void MoveStandPoint()
+        {
+            TeleportPoint best = null;
+            float bestDistance = float.MaxValue;
+            foreach (var p in FindObjectsByType<TeleportPoint>(FindObjectsSortMode.None))
+            {
+                Vector3 d = p.transform.position - boardCenter; d.y = 0f;
+                if (d.magnitude < bestDistance) { bestDistance = d.magnitude; best = p; }
+            }
+            if (best == null || bestDistance > maxThrowDistance + 1f || bestDistance <= standDistance + 0.05f) return;
+            Vector3 dir = best.transform.position - boardCenter; dir.y = 0f; dir.Normalize();
+            Vector3 pos = boardCenter + dir * standDistance;
+            pos.y = best.transform.position.y;
+            best.transform.position = pos;
+        }
+
+        void Update()
+        {
+            var pointer = GazePointer.Instance;
+            if (pointer == null) return;
+
+            // Qué tan quieta está la cabeza: quieta, la mira se calma y el tiro sale más preciso.
+            Vector3 f = pointer.transform.forward;
+            float speed = lastGaze == Vector3.zero ? 0f : Vector3.Angle(lastGaze, f) / Mathf.Max(Time.deltaTime, 1e-4f);
+            lastGaze = f;
+            bool aiming = thrown < 3 && !busy && (IsGazed || charging);
+            if (aiming && speed < steadyAngularSpeed) steady = Mathf.MoveTowards(steady, 1f, Time.deltaTime / Mathf.Max(0.1f, steadyTime));
+            else steady = Mathf.MoveTowards(steady, 0f, Time.deltaTime * (aiming ? 1.5f : 4f));
+
+            if (IsGazed) gazePoint = OnBoard(pointer.HitPoint);
+            Vector3 n = boardNormal;
+            Vector3 up = Vector3.ProjectOnPlane(Vector3.up, n).normalized;
+            Vector3 right = Vector3.Cross(up, n).normalized;
+            float amp = Mathf.Lerp(wobbleMax, wobbleMin, Ease.OutCubic(steady));
+            float t = Time.time * 0.9f;
+            float wx = (Mathf.PerlinNoise(t, noiseSeed) - 0.5f) * 2.4f;
+            float wy = (Mathf.PerlinNoise(noiseSeed, t + 7.3f) - 0.5f) * 2.4f;
+            aimCurrent = gazePoint + right * wx * amp + up * wy * amp;
+
+            // Mantener = tomar impulso; soltar = tirar (el mismo gesto que el pool).
+            if (charging)
+            {
+                if (GazeInput.Held()) chargeTime += Time.deltaTime;
+                else
+                {
+                    charging = false;
+                    StartCoroutine(Throw(aimCurrent, steady));
+                }
+            }
+
+            // Al llegar al tablero, los dardos llaman la atención hasta el primer tiro.
+            bool near = Vector3.Distance(pointer.transform.position, boardCenter) <= maxThrowDistance;
+            Attract = near && !everThrown;
+        }
+
+        Vector3 OnBoard(Vector3 point) => point - boardNormal * Vector3.Dot(point - boardCenter, boardNormal);
 
         /// <summary>La etiqueta va arriba del borde del tablero y separada de la pared (si no, se corta contra ella).</summary>
         protected override Vector3 LabelPosition =>
@@ -105,7 +198,13 @@ namespace BarInteraccion
         public override void OnSelect(GazePointer pointer)
         {
             if (!IsAvailable()) return;
-            if (thrown < 3) StartCoroutine(Throw(pointer.HitPoint));
+            if (thrown < 3)
+            {
+                if (charging) return;
+                charging = true;
+                chargeTime = 0f;
+                label = "Soltá para tirar";
+            }
             else StartCoroutine(Collect());
         }
 
@@ -113,25 +212,65 @@ namespace BarInteraccion
         {
             base.LateUpdate();
             UpdateAimMark();
+            UpdateHand();
+        }
+
+        /// <summary>La mano con el próximo dardo aparece al apuntar y lo lleva hacia atrás mientras se mantiene apretado.</summary>
+        void UpdateHand()
+        {
+            var pointer = GazePointer.Instance;
+            if (pointer == null || darts == null) return;
+            if (hand == null) hand = DartHand.Create(pointer.transform);
+
+            bool near = Vector3.Distance(pointer.transform.position, boardCenter) <= maxThrowDistance;
+            bool ready = near && thrown < 3 && !busy && (IsGazed || charging);
+            hand.SetVisible(ready);
+            if (!hand.Releasing) hand.SetWindup(charging ? Mathf.Clamp01(chargeTime / 0.35f) : 0f);
+
+            int index = set * 3 + thrown;
+            if (hand.Releasing) return; // el dardo ya está volando
+            if ((ready || hand.Shown > 0.05f) && thrown < 3 && index < darts.Length)
+            {
+                if (heldIndex >= 0 && heldIndex != index) ReturnToRest(heldIndex);
+                heldIndex = index;
+                Vector3 tip = hand.GripTip;
+                Vector3 toAim = (aimCurrent - tip).normalized;
+                PlaceTip(darts[index], tip, Vector3.Slerp(hand.Forward, toAim, 0.75f));
+            }
+            else if (heldIndex >= 0)
+            {
+                ReturnToRest(heldIndex);
+                heldIndex = -1;
+            }
+        }
+
+        void ReturnToRest(int index)
+        {
+            if (index < 0 || index >= darts.Length) return;
+            darts[index].SetPositionAndRotation(restPos[index], restRot[index]);
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
             if (aimMark != null) aimMark.SetActive(false);
+            charging = false;
+            if (hand != null) hand.SetVisible(false);
+            if (heldIndex >= 0 && !busy) { ReturnToRest(heldIndex); heldIndex = -1; }
         }
 
         protected override void OnDestroy()
         {
             base.OnDestroy();
             if (aimMark != null) Destroy(aimMark);
+            if (hand != null) Destroy(hand.gameObject);
         }
 
         /// <summary>Marca el punto del tablero que se está mirando. El tiro sale al tocar, cerca de esa marca.</summary>
         void UpdateAimMark()
         {
             var pointer = GazePointer.Instance;
-            if (thrown >= 3 || !IsGazed || !CanInteract || pointer == null)
+            if (thrown >= 3 || (!IsGazed && !charging) || busy || pointer == null)
             {
                 if (aimMark != null) aimMark.SetActive(false);
                 return;
@@ -139,11 +278,15 @@ namespace BarInteraccion
             if (aimMark == null) BuildAimMark();
             aimMark.SetActive(true);
             Vector3 n = boardNormal;
-            Vector3 hit = pointer.HitPoint;
-            Vector3 point = hit - n * Vector3.Dot(hit - boardCenter, n);
             aimMark.transform.SetPositionAndRotation(
-                point + n * 0.02f,
+                aimCurrent + n * 0.02f,
                 Quaternion.LookRotation(-n, Vector3.up));
+            // Se achica y toma color a medida que la mirada se queda quieta: "quedate así y tirá".
+            float s = Ease.OutCubic(steady);
+            aimMark.transform.localScale = Vector3.one * 0.00045f * Mathf.Lerp(1.7f, 0.8f, s);
+            Color c = Color.Lerp(new Color(1f, 1f, 1f, 0.75f), highlightColor, s);
+            if (aimRing != null) aimRing.color = c;
+            if (aimDot != null) aimDot.color = c;
         }
 
         void BuildAimMark()
@@ -160,18 +303,22 @@ namespace BarInteraccion
             ring.sprite = RingSprite(0.72f);
             ring.raycastTarget = false;
             ring.color = highlightColor;
+            aimRing = ring;
 
             var dot = UiChild<Image>(rt, "Centro", Vector2.zero, new Vector2(18f, 18f));
             dot.sprite = RingSprite(0f);
             dot.raycastTarget = false;
             dot.color = highlightColor;
+            aimDot = dot;
         }
 
         // ---------- Tiro ----------
 
-        IEnumerator Throw(Vector3 aim)
+        IEnumerator Throw(Vector3 aim, float steadiness)
         {
             busy = true;
+            everThrown = true;
+            Attract = false;
             Transform cam = GazePointer.Instance.transform;
             Vector3 n = boardNormal;
             Vector3 up = Vector3.ProjectOnPlane(Vector3.up, n).normalized;
@@ -179,12 +326,16 @@ namespace BarInteraccion
 
             // Punto apuntado sobre el plano del tablero + desvío (gaussiano).
             aim -= n * Vector3.Dot(aim - boardCenter, n);
-            Vector3 target = aim + right * Gauss() * spread + up * Gauss() * spread;
+            float sd = Mathf.Lerp(spread, minSpread, Ease.OutCubic(steadiness));
+            Vector3 target = aim + right * Gauss() * sd + up * Gauss() * sd;
             Vector3 stuck = target - n * 0.012f; // la punta entra un poco
 
             int index = set * 3 + thrown;
             Transform dart = darts[Mathf.Min(index, darts.Length - 1)];
-            Vector3 start = cam.position + cam.right * 0.16f - Vector3.up * 0.12f + Flat(cam.forward) * 0.3f;
+            bool inHand = hand != null && heldIndex == index && hand.Shown > 0.5f;
+            Vector3 start = inHand ? dart.TransformPoint(tipLocal) : cam.position + cam.right * 0.16f - Vector3.up * 0.12f + Flat(cam.forward) * 0.3f;
+            heldIndex = -1;
+            if (hand != null) hand.PlayRelease();
             Vector3 control = (start + stuck) * 0.5f + Vector3.up * 0.12f;
 
             // Aparece "en la mano" y vuela.
@@ -208,6 +359,7 @@ namespace BarInteraccion
             {
                 string caption = points > 0 ? $"{mark}  ·  +{points}" : "Afuera";
                 if (thrown == 3) caption += $"\n<size=75%>Ronda: {roundScore}</size>";
+                if (thrown == 3 && roundScore > rivalScore) caption += $"\n<size=70%>¡Le ganaste a {RivalName}!</size>";
                 if (closeRoutine != null) StopCoroutine(closeRoutine);
                 closeRoutine = StartCoroutine(CloseUp(caption));
             }
@@ -224,9 +376,11 @@ namespace BarInteraccion
             if (thrown == 3)
             {
                 BestRound = Mathf.Max(BestRound, roundScore);
+                if (roundScore > rivalScore) BeatRival = true;
                 UpdatePanel();
                 label = "Tocá para juntar";
             }
+            else label = LabelThrow;
             busy = false;
         }
 
@@ -241,7 +395,7 @@ namespace BarInteraccion
             marks.Clear();
             roundHits.Clear();
             round++;
-            label = "Tocá para tirar";
+            label = LabelThrow;
             UpdatePanel();
             busy = false;
         }
@@ -503,13 +657,19 @@ namespace BarInteraccion
             panelText.color = new Color(0.93f, 0.93f, 0.86f);
             panelText.rectTransform.sizeDelta = new Vector2(0.38f, 0.26f);
             panelText.richText = true;
+            panelText.enableAutoSizing = true;
+            panelText.fontSizeMin = 0.12f;
+            panelText.fontSizeMax = 0.3f;
         }
 
         void UpdatePanel()
         {
             if (panelText == null) return;
             string tiros = marks.Count > 0 ? string.Join(" · ", marks) : "—";
-            panelText.text = $"<b>DARDOS</b>\nRonda {round}: {tiros}\n<size=140%><b>{roundScore}</b></size>\n<size=80%>Mejor ronda: {BestRound}</size>";
+            string rival = BeatRival
+                ? $"<color=#8CF0A0>¡Le ganaste a {RivalName}!</color>"
+                : $"{RivalName} hizo {rivalScore}. ¿Lo superás?";
+            panelText.text = $"<b>DARDOS</b>\nRonda {round}: {tiros}\n<size=140%><b>{roundScore}</b></size>\n<size=80%>Mejor ronda: {BestRound}</size>\n<size=75%>{rival}</size>";
         }
 
         // ---------- Utilidades ----------

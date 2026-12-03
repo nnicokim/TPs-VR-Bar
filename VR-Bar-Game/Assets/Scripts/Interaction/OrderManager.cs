@@ -232,7 +232,8 @@ namespace BarInteraccion
             string s = $"Serviste {ServedOk} de {total} pedidos" + (Mistakes > 0 ? $" ({Mistakes} {(Mistakes == 1 ? "error" : "errores")})." : ", sin errores.");
             if (ServedRegular == true) s += $"\nLe serviste la última a {regularName}.";
             else if (ServedRegular == false) s += $"\n{regularName} se fue sin su última.";
-            if (darts != null && darts.BestRound > 0) s += $"\nMejor ronda de dardos: {darts.BestRound}.";
+            if (darts != null && darts.BeatRival) s += $"\nLe ganaste a {regularName} a los dardos ({darts.BestRound}).";
+            else if (darts != null && darts.BestRound > 0) s += $"\nMejor ronda de dardos: {darts.BestRound}.";
             if (pool != null && pool.Shots > 0) s += $"\nPool: {pool.Pocketed} {(pool.Pocketed == 1 ? "bola embocada" : "bolas embocadas")} en {pool.Shots} {(pool.Shots == 1 ? "tiro" : "tiros")}.";
             return s + "\nLa lluvia sigue.";
         }

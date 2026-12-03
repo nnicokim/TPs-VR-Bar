@@ -89,7 +89,7 @@ dar una pista y anotarla. Tareas que se observan (en el orden en que la escena l
 | T3 | Hora pico (dos pedidos a la vez) | ¿Se confunde de bebida? ¿Se estresa o se engancha? |
 | T4 | El habitué | ¿Entiende que es una decisión? ¿Qué elige y por qué? |
 | T5 | Cerrar el bar | ¿Usa la pizarra como lista? ¿Encuentra el tablero de luces y el parlante? |
-| T6 | Libre: dardos, pool, arcade | ¿Los prueba sin que se lo digan? ¿Entiende que mirar más lejos es tirar más fuerte en el pool? ¿Alguien descubre el arcade? |
+| T6 | Libre: dardos, pool, arcade | ¿Los prueba sin que se lo digan? En los dardos, ¿descubre solo que quedarse quieto achica la mira y afina el tiro? ¿Intenta superar a Don Julio? ¿Alguien descubre el arcade? |
 
 ### Planilla de observación (una por persona)
 
