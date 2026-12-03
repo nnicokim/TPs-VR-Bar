@@ -37,7 +37,32 @@ namespace BarInteraccion
             cabinetRest = cabinet.localRotation;
             screenNormal = screenNormal.sqrMagnitude > 0f ? screenNormal.normalized : Vector3.left;
             if (dwellTime <= 0f) dwellTime = 2.5f; // "mirarlo un rato largo"
+            HideTitleArt();
             FindScreen();
+        }
+
+        /// <summary>
+        /// El modelo trae el nombre de otro juego en la marquesina y en la pantalla (letras, estrellas).
+        /// Lo sacamos para que el arcade sea genérico y la pantalla apagada no contradiga el Pong que aparece al arreglarlo.
+        /// </summary>
+        void HideTitleArt()
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name;
+                if (n == "Logo" || n == "Screen_Title" || n == "Players_Text" || n.StartsWith("Star_") || n.StartsWith("Big_Star_"))
+                    t.gameObject.SetActive(false);
+            }
+            // Sin el título, la pantalla queda como un vidrio apagado (el Pong aparece recién al arreglarlo).
+            var block = new MaterialPropertyBlock();
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!r.sharedMaterials.Any(m => m != null && m.name.ToLowerInvariant().Contains("screen"))) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", new Color(0.035f, 0.045f, 0.05f));
+                block.SetColor("_Color", new Color(0.035f, 0.045f, 0.05f));
+                r.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>
