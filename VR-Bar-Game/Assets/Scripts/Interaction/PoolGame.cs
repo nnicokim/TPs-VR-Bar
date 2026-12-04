@@ -204,8 +204,22 @@ namespace BarInteraccion
 
         void Update()
         {
+            if ((State == Phase.Aiming || State == Phase.Power) && !StillPlaying())
+            {
+                SetIdle(); // se fue de la mesa: el taco no puede quedar listo para tirar solo
+                return;
+            }
             if (State == Phase.Aiming) UpdateAim();
             else if (State == Phase.Power) UpdatePower();
+        }
+
+        /// <summary>Sigue en la mesa: no se está teletransportando y está a distancia de juego.</summary>
+        bool StillPlaying()
+        {
+            var pointer = GazePointer.Instance;
+            var teleporter = GazeTeleporter.Instance;
+            if (pointer == null || (teleporter != null && teleporter.Busy)) return false;
+            return IsNearTable(pointer.transform.position);
         }
 
         void UpdateAim()
@@ -281,6 +295,8 @@ namespace BarInteraccion
             point = default;
             if (pointer == null || pointer.Locked) return false;
             if (requireGaze && !ReferenceEquals(pointer.Current, this)) return false;
+            // Mirando otra cosa (un punto de teletransporte, el botón de reinicio...): el toque es para eso, no para tirar.
+            if (!requireGaze && pointer.Current != null && !ReferenceEquals(pointer.Current, this)) return false;
             var ray = new Ray(pointer.transform.position, pointer.transform.forward);
             var plane = new Plane(Vector3.up, Vector3.up * feltY);
             if (!plane.Raycast(ray, out float distance) || distance > pointer.maxDistance) return false;
